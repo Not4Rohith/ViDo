@@ -269,6 +269,8 @@ export const TaskBoardCard: React.FC<TaskBoardCardProps> = ({
         if (!isExpanded) onExpand();
       }}
       className={`group relative rounded-xl border transition-all duration-150 select-none ${
+        isMenuOpen || isExpanded ? 'z-30' : ''
+      } ${
         isBeingDragged
           ? 'opacity-30 border-dashed border-[var(--accent)] scale-[0.98]'
           : ''
@@ -484,7 +486,7 @@ export const TaskBoardCard: React.FC<TaskBoardCardProps> = ({
               {isMenuOpen && (
                 <div
                   onClick={(e) => e.stopPropagation()}
-                  className={`absolute right-0 w-60 bg-[var(--surface)] border border-[var(--line)] rounded-2xl shadow-2xl py-2 z-50 text-xs select-none animate-in fade-in duration-100 ${
+                  className={`absolute right-0 w-60 glass-modal border border-[var(--line-glass)] rounded-2xl shadow-2xl py-2 z-50 text-xs select-none animate-in fade-in duration-100 ${
                     menuOpensUpward ? 'bottom-full mb-1' : 'top-full mt-1'
                   }`}
                 >
