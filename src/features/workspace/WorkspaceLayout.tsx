@@ -18,6 +18,7 @@ import {
 import { getFilteredTasks, buildHomeDashboard } from '../../data/taskFilters';
 import { getTodayDateString } from '../../utils/dateUtils';
 import { todayISO } from '../../data/calendar';
+
 import { WorkspaceSidebar } from './WorkspaceSidebar';
 import {
   WorkspaceTopBar,
@@ -45,6 +46,20 @@ import { Team } from '../teams/types';
 import { useCalendar } from './useCalendar';
 import { usePlanningTargets } from './usePlanningTargets';
 import { useCategories } from './useCategories';
+import {
+  fetchUserTasks,
+  createUserTask,
+  updateUserTask,
+} from '../../lib/taskStore';
+
+/**
+ * The demo preview is anchored to a fixed day (see AGENTS.md), so its pickers
+ * must treat that moment as "now" to agree with the Today / Upcoming views.
+ */
+const PREVIEW_NOW = (() => {
+  const [y, m, d] = BENCHMARK_DATE_STR.split('-').map(Number);
+  return new Date(y, m - 1, d, 12, 0);
+})();
 
 export interface WorkspaceLayoutProps {
   isPreview?: boolean;
@@ -120,6 +135,27 @@ export const WorkspaceLayout: React.FC<WorkspaceLayoutProps> = ({
   const [teams, setTeams] = useState<Team[]>([]);
   const [isCreateTeamOpen, setIsCreateTeamOpen] = useState(false);
 
+  // Sidebar collapsed state with localStorage persistence
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('vido_sidebar_collapsed') === 'true';
+    } catch {
+      return false;
+    }
+  });
+
+  const handleToggleSidebar = () => {
+    setIsSidebarCollapsed((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem('vido_sidebar_collapsed', String(next));
+      } catch {
+        // ignore
+      }
+      return next;
+    });
+  };
+
   const loadTeams = async () => {
     try {
       const repo = getTeamRepository();
@@ -140,62 +176,46 @@ export const WorkspaceLayout: React.FC<WorkspaceLayoutProps> = ({
     return () => window.removeEventListener('focus', handleFocus);
   }, [user.id, user.email, isPreview, loading]);
 
-  // Calendar events and planning targets live in Firestore for signed-in
-  // users and in localStorage for the shareable preview.
+  // Calendar events, planning targets, and custom categories live in the NestJS
+  // backend database for signed-in users.
   const calendar = useCalendar(authUser?.uid, isLive ? 'live' : 'demo');
   const planningTargets = usePlanningTargets(authUser?.uid, isLive ? 'live' : 'demo');
   const categoriesState = useCategories(authUser?.uid, isLive ? 'live' : 'demo');
 
-  // Task state: for preview, use SAMPLE_TASKS. For authenticated users, scope to user ID.
-  const userStorageKey = authUser
-    ? `vido_tasks_${authUser.uid}`
-    : 'vido_live_workspace_tasks';
-
+  // Task state: for preview, use SAMPLE_TASKS. For authenticated users, fetch from NestJS backend API.
   const [tasks, setTasks] = useState<SampleTask[]>(() => {
     if (isPreview) {
       return SAMPLE_TASKS;
     }
-    try {
-      const saved = localStorage.getItem(userStorageKey);
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed)) return parsed;
-      }
-    } catch {
-      // Fallback
-    }
-    // New users start with a clean, empty personal workspace
     return [];
   });
 
-  // Re-sync tasks if active user changes
+  // Re-sync tasks from NestJS backend when active user changes
   useEffect(() => {
-    if (!isPreview && authUser) {
-      try {
-        const saved = localStorage.getItem(`vido_tasks_${authUser.uid}`);
-        if (saved) {
-          const parsed = JSON.parse(saved);
-          if (Array.isArray(parsed)) {
-            setTasks(parsed);
-            return;
-          }
-        }
-      } catch {
-        // Ignore
-      }
+    if (isPreview) {
+      setTasks(SAMPLE_TASKS);
+      return;
+    }
+    if (!authUser?.uid) {
       setTasks([]);
+      return;
     }
-  }, [authUser?.uid, isPreview]);
 
-  useEffect(() => {
-    if (!isPreview && authUser) {
-      try {
-        localStorage.setItem(`vido_tasks_${authUser.uid}`, JSON.stringify(tasks));
-      } catch {
-        // Ignore quota errors
-      }
-    }
-  }, [tasks, isPreview, authUser?.uid]);
+    let isCurrent = true;
+    fetchUserTasks(authUser.uid)
+      .then((serverTasks) => {
+        if (isCurrent) {
+          setTasks(serverTasks);
+        }
+      })
+      .catch(() => {
+        // Handled via memory fallback
+      });
+
+    return () => {
+      isCurrent = false;
+    };
+  }, [authUser?.uid, isPreview]);
 
   const [selectedTask, setSelectedTask] = useState<SampleTask | null>(null);
   const [isDetailOpen, setIsDetailOpen] = useState(false);
@@ -257,6 +277,9 @@ export const WorkspaceLayout: React.FC<WorkspaceLayoutProps> = ({
 
   const handleCreateTask = (newTask: SampleTask) => {
     setTasks((prev) => [newTask, ...prev]);
+    if (!isPreview && authUser?.uid) {
+      void createUserTask(newTask, authUser.uid).catch(() => undefined);
+    }
     setToastMessage(`Task "${newTask.title}" added to your workspace.`);
     setTimeout(() => setToastMessage(null), 3500);
   };
@@ -264,23 +287,29 @@ export const WorkspaceLayout: React.FC<WorkspaceLayoutProps> = ({
   const handleToggleTask = (taskToToggle: SampleTask) => {
     const isNowCompleted = taskToToggle.state !== 'completed';
     const nowIso = new Date().toISOString();
+    const nextCheckpoints = [
+      ...(taskToToggle.checkpoints || []),
+      {
+        id: `cp-${Date.now()}`,
+        timestamp: nowIso,
+        note: isNowCompleted
+          ? 'Task marked as completed.'
+          : 'Task reopened in workspace.',
+      },
+    ];
+
+    const updates: Partial<SampleTask> = {
+      state: isNowCompleted ? 'completed' : 'active',
+      completedAt: isNowCompleted ? nowIso : undefined,
+      checkpoints: nextCheckpoints,
+    };
+
     setTasks((prev) =>
       prev.map((t) =>
         t.id === taskToToggle.id
           ? {
               ...t,
-              state: isNowCompleted ? 'completed' : 'active',
-              completedAt: isNowCompleted ? nowIso : undefined,
-              checkpoints: [
-                ...(t.checkpoints || []),
-                {
-                  id: `cp-${Date.now()}`,
-                  timestamp: nowIso,
-                  note: isNowCompleted
-                    ? 'Task marked as completed.'
-                    : 'Task reopened in workspace.',
-                },
-              ],
+              ...updates,
             }
           : t
       )
@@ -290,11 +319,13 @@ export const WorkspaceLayout: React.FC<WorkspaceLayoutProps> = ({
         prev
           ? {
               ...prev,
-              state: isNowCompleted ? 'completed' : 'active',
-              completedAt: isNowCompleted ? nowIso : undefined,
+              ...updates,
             }
           : null
       );
+    }
+    if (!isPreview && authUser?.uid) {
+      void updateUserTask(taskToToggle.id, updates, authUser.uid).catch(() => undefined);
     }
     setToastMessage(
       isNowCompleted
@@ -542,12 +573,12 @@ export const WorkspaceLayout: React.FC<WorkspaceLayoutProps> = ({
   const isTasksRoute = location.pathname.endsWith('/tasks') || location.pathname.endsWith('/settings');
 
   return (
-    <div className="flex flex-col h-screen overflow-hidden bg-[var(--canvas)] text-[var(--ink)] antialiased">
+    <div className="flex flex-col h-screen overflow-hidden bg-transparent text-[var(--ink)] antialiased relative">
       {/* 1. Global Persistent Demo Preview Notice Bar - ONLY in Preview mode */}
       {isPreview && (
         <aside
           aria-label="Demo environment announcement"
-          className="sticky top-0 z-50 bg-[var(--dark)] text-white px-4 sm:px-6 py-2.5 flex items-center justify-between gap-4 border-b border-white/10 shadow-sm"
+          className="sticky top-0 z-50 bg-[var(--dark)]/80 backdrop-blur-xl text-white px-4 sm:px-6 py-2.5 flex items-center justify-between gap-4 border-b border-white/10 shadow-sm"
         >
           <div className="flex items-center gap-3 min-w-0">
             <Link
@@ -604,6 +635,8 @@ export const WorkspaceLayout: React.FC<WorkspaceLayoutProps> = ({
             archived: views.archived.length,
           }}
           teams={teams}
+          isCollapsed={isSidebarCollapsed}
+          onToggleCollapse={handleToggleSidebar}
           onNewTaskClick={() => setIsCreateOpen(true)}
           onCreateTeamClick={() => setIsCreateTeamOpen(true)}
           onOpenSettings={() => setIsSettingsOpen(true)}
@@ -618,6 +651,9 @@ export const WorkspaceLayout: React.FC<WorkspaceLayoutProps> = ({
             isSettings={showSettingsModal}
             user={user}
             authMode={authMode}
+            isSidebarCollapsed={isSidebarCollapsed}
+            onToggleSidebar={handleToggleSidebar}
+            onOpenSettings={() => setIsSettingsOpen(true)}
             onSignOut={handleSignOut}
             statusFilter={statusFilter}
             categoryFilter={selectedCategories[0] || 'all'}
@@ -649,6 +685,7 @@ export const WorkspaceLayout: React.FC<WorkspaceLayoutProps> = ({
                     tasks={tasks}
                     categories={categoriesState.categories}
                     dashboard={dashboard}
+                    now={isPreview ? PREVIEW_NOW : undefined}
                     initialTab="dashboard"
                     onTaskClick={handleTaskClick}
                     onToggleTask={handleToggleTask}
@@ -670,6 +707,7 @@ export const WorkspaceLayout: React.FC<WorkspaceLayoutProps> = ({
                     tasks={tasks}
                     categories={categoriesState.categories}
                     dashboard={dashboard}
+                    now={isPreview ? PREVIEW_NOW : undefined}
                     initialTab="tasks"
                     initialStatus="all"
                     statusFilter={statusFilter}
@@ -862,6 +900,7 @@ export const WorkspaceLayout: React.FC<WorkspaceLayoutProps> = ({
         isOpen={isCreateOpen}
         onClose={() => setIsCreateOpen(false)}
         onCreateTask={handleCreateTask}
+        now={isPreview ? PREVIEW_NOW : undefined}
         categories={categoriesState.categories}
         onAddCategory={handleAddCategory}
       />
