@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { formatDeadlineLabel } from './TaskBoardCard';
 import { formatTaskDate } from '../../../utils/recurrence';
+import { DatePicker, TimePicker } from '../../../components/ui';
 
 export interface TaskCreateSliderProps {
   isOpen: boolean;
@@ -408,28 +409,17 @@ export const TaskCreateSlider: React.FC<TaskCreateSliderProps> = ({
 
                 {/* Date & Time Input Row */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
-                  <div>
-                    <label className="block text-[10px] font-semibold text-[var(--muted)] mb-1">
-                      Date
-                    </label>
-                    <input
-                      type="date"
-                      value={dueDate}
-                      onChange={(e) => setDueDate(e.target.value)}
-                      className="w-full bg-[var(--surface)] border border-[var(--line)] rounded-lg px-2.5 py-1.5 text-xs text-[var(--ink)] focus:outline-none focus:border-[var(--accent)]"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-[10px] font-semibold text-[var(--muted)] mb-1">
-                      Time (optional)
-                    </label>
-                    <input
-                      type="time"
-                      value={dueTime}
-                      onChange={(e) => setDueTime(e.target.value)}
-                      className="w-full bg-[var(--surface)] border border-[var(--line)] rounded-lg px-2.5 py-1.5 text-xs text-[var(--ink)] focus:outline-none focus:border-[var(--accent)]"
-                    />
-                  </div>
+                  <DatePicker
+                    label="Date"
+                    value={dueDate}
+                    onChange={setDueDate}
+                  />
+                  <TimePicker
+                    label="Time (optional)"
+                    value={dueTime}
+                    onChange={setDueTime}
+                    clearable
+                  />
                 </div>
 
                 <div className="flex items-center justify-between pt-1">
@@ -537,30 +527,17 @@ export const TaskCreateSlider: React.FC<TaskCreateSliderProps> = ({
 
                 {/* Deadline Inputs */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
-                  <div>
-                    <label className="block text-[10px] font-semibold text-[var(--muted)] mb-1">
-                      Target Deadline Date
-                    </label>
-                    <input
-                      type="date"
-                      value={deadlineDate}
-                      onChange={(e) => {
-                        setDeadlineDate(e.target.value);
-                      }}
-                      className="w-full bg-[var(--surface)] border border-[var(--line)] rounded-lg px-2.5 py-1.5 text-xs text-[var(--ink)] focus:outline-none focus:border-rose-500"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-[10px] font-semibold text-[var(--muted)] mb-1">
-                      Deadline Time
-                    </label>
-                    <input
-                      type="time"
-                      value={deadlineTime || '23:59'}
-                      onChange={(e) => setDeadlineTime(e.target.value)}
-                      className="w-full bg-[var(--surface)] border border-[var(--line)] rounded-lg px-2.5 py-1.5 text-xs text-[var(--ink)] focus:outline-none focus:border-rose-500"
-                    />
-                  </div>
+                  <DatePicker
+                    label="Target Deadline Date"
+                    value={deadlineDate}
+                    onChange={setDeadlineDate}
+                  />
+                  <TimePicker
+                    label="Deadline Time"
+                    value={deadlineTime || '23:59'}
+                    onChange={setDeadlineTime}
+                    clearable={false}
+                  />
                 </div>
 
                 <div className="flex items-center justify-between pt-1">

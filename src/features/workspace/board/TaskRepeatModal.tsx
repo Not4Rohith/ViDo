@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { X, Clock, Trash2, Repeat, Check } from 'lucide-react';
 import { parseRRuleForUI, formatRecurrenceLabel } from '../../../utils/recurrence';
 import { PopoverPosition } from './TaskDatePopover';
+import { DatePicker, TimePicker } from '../../../components/ui';
 
 export interface TaskRepeatModalProps {
   isOpen: boolean;
@@ -139,6 +140,8 @@ export const TaskRepeatModal: React.FC<TaskRepeatModalProps> = ({
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (target?.closest('[role="dialog"][aria-label^="Choose "]')) return;
       if (popoverRef.current && !popoverRef.current.contains(e.target as Node)) {
         onClose();
       }
@@ -317,24 +320,11 @@ export const TaskRepeatModal: React.FC<TaskRepeatModalProps> = ({
           <Clock className="w-3 h-3 text-[var(--accent)]" />
           <span>Reminder time</span>
         </label>
-        <div className="bg-[var(--canvas)] border border-[var(--line)] rounded-xl px-2.5 py-1.5 flex items-center justify-between">
-          <input
-            type="time"
-            value={time}
-            onChange={(e) => setTime(e.target.value)}
-            className="bg-transparent text-xs text-[var(--ink)] focus:outline-none cursor-pointer"
-          />
-          {time && (
-            <button
-              type="button"
-              onClick={() => setTime('')}
-              className="text-[10px] text-[var(--muted)] hover:text-rose-600 transition-colors cursor-pointer"
-              title="Clear time"
-            >
-              Clear
-            </button>
-          )}
-        </div>
+        <TimePicker
+          value={time}
+          onChange={setTime}
+          clearable
+        />
       </div>
 
       {/* Ends Section */}
@@ -372,15 +362,13 @@ export const TaskRepeatModal: React.FC<TaskRepeatModalProps> = ({
             />
             <span className="text-xs text-[var(--ink)]">On</span>
           </label>
-          <input
-            type="date"
-            disabled={ends !== 'on'}
-            value={endDate}
-            onChange={(e) => setEndDate(e.target.value)}
-            className={`bg-[var(--canvas)] border border-[var(--line)] rounded-xl px-2.5 py-1 text-xs text-[var(--ink)] focus:outline-none ${
-              ends !== 'on' ? 'opacity-40 pointer-events-none' : 'cursor-pointer'
-            }`}
-          />
+          <div className="w-40">
+            <DatePicker
+              disabled={ends !== 'on'}
+              value={endDate}
+              onChange={setEndDate}
+            />
+          </div>
         </div>
 
         {/* After Occurrences Option */}

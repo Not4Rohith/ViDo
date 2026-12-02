@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Calendar, Clock, X, Check, Trash2, Repeat } from 'lucide-react';
 import { formatRecurrenceLabel } from '../../../utils/recurrence';
+import { DatePicker, TimePicker } from '../../../components/ui';
 
 export interface PopoverPosition {
   top: number;
@@ -150,6 +151,8 @@ export const TaskDatePopover: React.FC<TaskDatePopoverProps> = ({
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (target?.closest('[role="dialog"][aria-label^="Choose "]')) return;
       if (popoverRef.current && !popoverRef.current.contains(e.target as Node)) {
         onClose();
       }
@@ -245,15 +248,11 @@ export const TaskDatePopover: React.FC<TaskDatePopoverProps> = ({
       </div>
 
       {/* Date Input */}
-      <div className="space-y-1">
-        <label className="text-[11px] text-[var(--muted)] font-medium">Target Date</label>
-        <input
-          type="date"
-          value={selectedDate}
-          onChange={(e) => setSelectedDate(e.target.value)}
-          className="w-full bg-[var(--canvas)] border border-[var(--line)] rounded-xl px-3 py-2 text-xs text-[var(--ink)] focus:outline-none focus:border-[var(--accent)] cursor-pointer"
-        />
-      </div>
+      <DatePicker
+        label="Target Date"
+        value={selectedDate}
+        onChange={setSelectedDate}
+      />
 
       {/* Time Toggle & Input */}
       <div className="space-y-2 pt-1 border-t border-[var(--line)]">
@@ -276,14 +275,11 @@ export const TaskDatePopover: React.FC<TaskDatePopoverProps> = ({
         </div>
 
         {hasTime && (
-          <div className="bg-[var(--canvas)] border border-[var(--line)] rounded-xl px-3 py-1.5 flex items-center">
-            <input
-              type="time"
-              value={selectedTime}
-              onChange={(e) => setSelectedTime(e.target.value)}
-              className="w-full bg-transparent text-xs text-[var(--ink)] focus:outline-none cursor-pointer"
-            />
-          </div>
+          <TimePicker
+            value={selectedTime}
+            onChange={setSelectedTime}
+            clearable={false}
+          />
         )}
       </div>
 

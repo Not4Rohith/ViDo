@@ -2,6 +2,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { CalendarClock, X, Check, Trash2 } from 'lucide-react';
 import { PopoverPosition } from './TaskDatePopover';
 import { getTodayDateString } from '../../../utils/dateUtils';
+import { DatePicker, TimePicker } from '../../../components/ui';
 
 export interface TaskDeadlinePopoverProps {
   isOpen: boolean;
@@ -117,6 +118,8 @@ export const TaskDeadlinePopover: React.FC<TaskDeadlinePopoverProps> = ({
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (target?.closest('[role="dialog"][aria-label^="Choose "]')) return;
       if (popoverRef.current && !popoverRef.current.contains(e.target as Node)) {
         onClose();
       }
@@ -213,28 +216,17 @@ export const TaskDeadlinePopover: React.FC<TaskDeadlinePopoverProps> = ({
 
       {/* Date & Time Picker */}
       <div className="space-y-2 pt-1">
-        <div>
-          <label className="block text-[10px] font-bold uppercase tracking-wider text-[var(--muted)] mb-1">
-            Target Deadline Date
-          </label>
-          <input
-            type="date"
-            value={selectedDate}
-            onChange={(e) => setSelectedDate(e.target.value)}
-            className="w-full bg-[var(--canvas)] border border-[var(--line)] rounded-lg px-2.5 py-1.5 text-xs text-[var(--ink)] focus:outline-none focus:border-rose-500"
-          />
-        </div>
-        <div>
-          <label className="block text-[10px] font-bold uppercase tracking-wider text-[var(--muted)] mb-1">
-            Deadline Time
-          </label>
-          <input
-            type="time"
-            value={selectedTime}
-            onChange={(e) => setSelectedTime(e.target.value)}
-            className="w-full bg-[var(--canvas)] border border-[var(--line)] rounded-lg px-2.5 py-1.5 text-xs text-[var(--ink)] focus:outline-none focus:border-rose-500"
-          />
-        </div>
+        <DatePicker
+          label="Target Deadline Date"
+          value={selectedDate}
+          onChange={setSelectedDate}
+        />
+        <TimePicker
+          label="Deadline Time"
+          value={selectedTime}
+          onChange={setSelectedTime}
+          clearable={false}
+        />
       </div>
 
       {/* Note about mutual exclusivity */}
