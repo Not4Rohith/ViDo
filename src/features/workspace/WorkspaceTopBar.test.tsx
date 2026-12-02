@@ -272,4 +272,42 @@ describe('WorkspaceTopBar', () => {
     expect(screen.queryByLabelText(/search tasks/i)).not.toBeInTheDocument();
     expect(screen.queryByLabelText(/filter tasks/i)).not.toBeInTheDocument();
   });
+
+  it('renders global sort button and triggers sort changes including 3-state priority', () => {
+    const handleGlobalSort = vi.fn();
+    const { rerender } = render(
+      <MemoryRouter>
+        <WorkspaceTopBar globalSort="my_order" onGlobalSortChange={handleGlobalSort} />
+      </MemoryRouter>
+    );
+
+    const sortBtn = screen.getByRole('button', { name: /sort all boards/i });
+    expect(sortBtn).toHaveTextContent('Sort');
+    fireEvent.click(sortBtn);
+
+    expect(screen.getByRole('menuitem', { name: 'Date' })).toBeInTheDocument();
+    expect(screen.getByRole('menuitem', { name: 'Title' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Priority' }));
+    expect(handleGlobalSort).toHaveBeenCalledWith('priority_desc');
+
+    rerender(
+      <MemoryRouter>
+        <WorkspaceTopBar globalSort="priority_desc" onGlobalSortChange={handleGlobalSort} />
+      </MemoryRouter>
+    );
+    expect(screen.getByRole('button', { name: /sort all boards/i })).toHaveTextContent('Priority (High-Low)');
+    fireEvent.click(screen.getByRole('button', { name: /sort all boards/i }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Priority (High to Low)' }));
+    expect(handleGlobalSort).toHaveBeenCalledWith('priority_asc');
+
+    rerender(
+      <MemoryRouter>
+        <WorkspaceTopBar globalSort="priority_asc" onGlobalSortChange={handleGlobalSort} />
+      </MemoryRouter>
+    );
+    expect(screen.getByRole('button', { name: /sort all boards/i })).toHaveTextContent('Priority (Low-High)');
+    fireEvent.click(screen.getByRole('button', { name: /sort all boards/i }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Priority (Low to High)' }));
+    expect(handleGlobalSort).toHaveBeenCalledWith('my_order');
+  });
 });

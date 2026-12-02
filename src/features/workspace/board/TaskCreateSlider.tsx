@@ -413,12 +413,14 @@ export const TaskCreateSlider: React.FC<TaskCreateSliderProps> = ({
                     label="Date"
                     value={dueDate}
                     onChange={setDueDate}
+                    placement="beside"
                   />
                   <TimePicker
                     label="Time (optional)"
                     value={dueTime}
                     onChange={setDueTime}
                     clearable
+                    placement="beside"
                   />
                 </div>
 
@@ -531,12 +533,14 @@ export const TaskCreateSlider: React.FC<TaskCreateSliderProps> = ({
                     label="Target Deadline Date"
                     value={deadlineDate}
                     onChange={setDeadlineDate}
+                    placement="beside"
                   />
                   <TimePicker
                     label="Deadline Time"
                     value={deadlineTime || '23:59'}
                     onChange={setDeadlineTime}
                     clearable={false}
+                    placement="beside"
                   />
                 </div>
 

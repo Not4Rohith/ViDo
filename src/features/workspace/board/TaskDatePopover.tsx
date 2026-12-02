@@ -252,6 +252,7 @@ export const TaskDatePopover: React.FC<TaskDatePopoverProps> = ({
         label="Target Date"
         value={selectedDate}
         onChange={setSelectedDate}
+        placement="beside"
       />
 
       {/* Time Toggle & Input */}
@@ -279,6 +280,7 @@ export const TaskDatePopover: React.FC<TaskDatePopoverProps> = ({
             value={selectedTime}
             onChange={setSelectedTime}
             clearable={false}
+            placement="beside"
           />
         )}
       </div>
@@ -294,12 +296,12 @@ export const TaskDatePopover: React.FC<TaskDatePopoverProps> = ({
             }}
             className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold transition-colors border cursor-pointer ${
               recurrenceRule
-                ? 'bg-purple-500/15 text-purple-900 border-purple-400/40 hover:bg-purple-500/25'
+                ? 'bg-[var(--accent-soft)] text-[var(--accent)] border-[var(--accent)]/30 hover:bg-[var(--accent)]/20'
                 : 'bg-[var(--canvas)] text-[var(--ink)] border-[var(--line)] hover:bg-[var(--line)]/50'
             }`}
           >
             <span className="flex items-center space-x-2">
-              <Repeat className={`w-3.5 h-3.5 ${recurrenceRule ? 'text-purple-800' : 'text-[var(--muted)]'}`} strokeWidth={2.2} />
+              <Repeat className={`w-3.5 h-3.5 ${recurrenceRule ? 'text-[var(--accent)]' : 'text-[var(--muted)]'}`} strokeWidth={2.2} />
               <span>{recurrenceRule ? `Repeats: ${formatRecurrenceLabel(recurrenceRule)}` : 'Repeat'}</span>
             </span>
             <span className="text-[10px] text-[var(--accent)] font-semibold hover:underline">Edit</span>

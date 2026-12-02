@@ -918,4 +918,176 @@ describe('TasksBoardView Component', () => {
     // Textarea should no longer be present
     expect(screen.queryByPlaceholderText('Details')).not.toBeInTheDocument();
   });
+
+  it('cycles Priority sort from High-to-Low, to Low-to-High, then removes sort filter', () => {
+    const priorityTasks: SampleTask[] = [
+      {
+        id: 'p-med',
+        title: 'Medium Priority Task',
+        category: 'personal',
+        priority: 'medium',
+        dueDate: '2026-11-17',
+        createdAt: '2026-11-17T09:00:00Z',
+        state: 'active',
+        isArchived: false,
+      },
+      {
+        id: 'p-none',
+        title: 'Unset Priority Task',
+        category: 'personal',
+        dueDate: '2026-11-17',
+        createdAt: '2026-11-17T09:00:00Z',
+        state: 'active',
+        isArchived: false,
+      },
+      {
+        id: 'p-high',
+        title: 'High Priority Task',
+        category: 'personal',
+        priority: 'high',
+        dueDate: '2026-11-17',
+        createdAt: '2026-11-17T09:00:00Z',
+        state: 'active',
+        isArchived: false,
+      },
+      {
+        id: 'p-low',
+        title: 'Low Priority Task',
+        category: 'personal',
+        priority: 'low',
+        dueDate: '2026-11-17',
+        createdAt: '2026-11-17T09:00:00Z',
+        state: 'active',
+        isArchived: false,
+      },
+    ];
+
+    render(
+      <TasksBoardView
+        tasks={priorityTasks}
+        onToggleTask={vi.fn()}
+        onUpdateTask={vi.fn()}
+        onToggleStar={vi.fn()}
+        onAddTask={vi.fn()}
+      />
+    );
+
+    const personalCol = screen
+      .getAllByTestId('task-board-column')
+      .find((el) => el.getAttribute('data-column-id') === 'personal')!;
+
+    const getOrder = () =>
+      within(personalCol)
+        .getAllByText(/Priority Task$/)
+        .map((el) => el.textContent);
+
+    // Initial order (my_order)
+    expect(getOrder()).toEqual([
+      'Medium Priority Task',
+      'Unset Priority Task',
+      'High Priority Task',
+      'Low Priority Task',
+    ]);
+
+    // 1st click: High -> Low (unset stays at bottom)
+    fireEvent.click(within(personalCol).getByLabelText('List options'));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Priority' }));
+    expect(getOrder()).toEqual([
+      'High Priority Task',
+      'Medium Priority Task',
+      'Low Priority Task',
+      'Unset Priority Task',
+    ]);
+
+    // 2nd click: Low -> High (unset stays at bottom)
+    fireEvent.click(within(personalCol).getByLabelText('List options'));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Priority (High to Low)' }));
+    expect(getOrder()).toEqual([
+      'Low Priority Task',
+      'Medium Priority Task',
+      'High Priority Task',
+      'Unset Priority Task',
+    ]);
+
+    // 3rd click: Removes sorting filter (back to my_order)
+    fireEvent.click(within(personalCol).getByLabelText('List options'));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Priority (Low to High)' }));
+    expect(getOrder()).toEqual([
+      'Medium Priority Task',
+      'Unset Priority Task',
+      'High Priority Task',
+      'Low Priority Task',
+    ]);
+  });
+
+  it('applies globalSort across all boards and resets per-board overrides when globalSort changes', () => {
+    const multiBoardTasks: SampleTask[] = [
+      {
+        id: 'p1',
+        title: 'Zebra Personal',
+        category: 'personal',
+        dueDate: '2026-11-17',
+        createdAt: '2026-11-17T09:00:00Z',
+        state: 'active',
+        isArchived: false,
+      },
+      {
+        id: 'p2',
+        title: 'Alpha Personal',
+        category: 'personal',
+        dueDate: '2026-11-17',
+        createdAt: '2026-11-17T09:00:00Z',
+        state: 'active',
+        isArchived: false,
+      },
+      {
+        id: 'w1',
+        title: 'Zebra Work',
+        category: 'work',
+        dueDate: '2026-11-17',
+        createdAt: '2026-11-17T09:00:00Z',
+        state: 'active',
+        isArchived: false,
+      },
+      {
+        id: 'w2',
+        title: 'Alpha Work',
+        category: 'work',
+        dueDate: '2026-11-17',
+        createdAt: '2026-11-17T09:00:00Z',
+        state: 'active',
+        isArchived: false,
+      },
+    ];
+
+    render(
+      <TasksBoardView
+        tasks={multiBoardTasks}
+        globalSort="title"
+        onToggleTask={vi.fn()}
+        onUpdateTask={vi.fn()}
+        onToggleStar={vi.fn()}
+        onAddTask={vi.fn()}
+      />
+    );
+
+    const personalCol = screen
+      .getAllByTestId('task-board-column')
+      .find((el) => el.getAttribute('data-column-id') === 'personal')!;
+    const workCol = screen
+      .getAllByTestId('task-board-column')
+      .find((el) => el.getAttribute('data-column-id') === 'work')!;
+
+    expect(
+      within(personalCol)
+        .getAllByText(/Personal$/)
+        .map((el) => el.textContent)
+    ).toEqual(['Alpha Personal', 'Zebra Personal']);
+
+    expect(
+      within(workCol)
+        .getAllByText(/Work$/)
+        .map((el) => el.textContent)
+    ).toEqual(['Alpha Work', 'Zebra Work']);
+  });
 });

@@ -11,9 +11,18 @@ import {
   MoreVertical,
   GripVertical,
   Check,
+  ArrowUp,
+  ArrowDown,
 } from 'lucide-react';
 
-export type ListSortOption = 'my_order' | 'date' | 'deadline' | 'starred' | 'title';
+export type ListSortOption =
+  | 'my_order'
+  | 'date'
+  | 'deadline'
+  | 'starred'
+  | 'title'
+  | 'priority_desc'
+  | 'priority_asc';
 
 export interface TaskBoardColumnProps {
   id: string;
@@ -58,7 +67,7 @@ export interface TaskBoardColumnProps {
   priorityColors?: PriorityColors;
 }
 
-const SORT_OPTIONS: { id: ListSortOption; label: string }[] = [
+export const SORT_OPTIONS: { id: ListSortOption; label: string }[] = [
   { id: 'my_order', label: 'My order' },
   { id: 'date', label: 'Date' },
   { id: 'deadline', label: 'Deadline' },
@@ -192,6 +201,14 @@ export const TaskBoardColumn: React.FC<TaskBoardColumnProps> = ({
         });
       case 'title':
         return list.sort((a, b) => a.title.localeCompare(b.title));
+      case 'priority_desc': {
+        const rank: Record<string, number> = { high: 0, medium: 1, low: 2 };
+        return list.sort((a, b) => (rank[a.priority ?? ''] ?? 3) - (rank[b.priority ?? ''] ?? 3));
+      }
+      case 'priority_asc': {
+        const rank: Record<string, number> = { low: 0, medium: 1, high: 2 };
+        return list.sort((a, b) => (rank[a.priority ?? ''] ?? 3) - (rank[b.priority ?? ''] ?? 3));
+      }
       case 'my_order':
       default:
         return list;
@@ -385,7 +402,7 @@ export const TaskBoardColumn: React.FC<TaskBoardColumnProps> = ({
           {isMenuOpen && (
             <div
               onClick={(e) => e.stopPropagation()}
-              className="absolute right-0 top-full mt-1 w-56 glass-modal border border-[var(--line-glass)] rounded-2xl shadow-xl z-40 py-2 space-y-0.5 animate-in fade-in duration-100 select-none text-left"
+              className="absolute right-0 top-full mt-1 w-56 bg-[var(--surface-solid)] border border-[var(--line-glass)] rounded-2xl shadow-xl z-40 py-2 space-y-0.5 animate-in fade-in duration-100 select-none text-left"
               role="menu"
               aria-label="List options"
             >
@@ -418,6 +435,57 @@ export const TaskBoardColumn: React.FC<TaskBoardColumnProps> = ({
                   </button>
                 );
               })}
+
+              {/* 3-state Priority Sort: High->Low -> Low->High -> Off (My order) */}
+              {(() => {
+                const isDesc = currentSort === 'priority_desc';
+                const isAsc = currentSort === 'priority_asc';
+                const nextPrioritySort: ListSortOption = isDesc
+                  ? 'priority_asc'
+                  : isAsc
+                  ? 'my_order'
+                  : 'priority_desc';
+                return (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (onSortChange) onSortChange(id, nextPrioritySort);
+                      else setInternalSort(nextPrioritySort);
+                      setIsMenuOpen(false);
+                    }}
+                    className="w-full flex items-center justify-between px-3.5 py-1.5 text-xs text-[var(--ink)] hover:bg-[var(--canvas)] transition-colors cursor-pointer text-left"
+                    role="menuitem"
+                    aria-label={
+                      isDesc
+                        ? 'Priority (High to Low)'
+                        : isAsc
+                        ? 'Priority (Low to High)'
+                        : 'Priority'
+                    }
+                  >
+                    <div className="flex items-center">
+                      <div className="w-4 h-4 flex items-center justify-center mr-2 shrink-0">
+                        {(isDesc || isAsc) && (
+                          <Check className="w-3.5 h-3.5 text-[var(--ink)]" strokeWidth={2.5} />
+                        )}
+                      </div>
+                      <span>Priority</span>
+                    </div>
+                    {isDesc && (
+                      <span className="inline-flex items-center gap-0.5 text-[10px] font-medium text-[var(--muted)]">
+                        High-Low
+                        <ArrowDown className="w-3 h-3" />
+                      </span>
+                    )}
+                    {isAsc && (
+                      <span className="inline-flex items-center gap-0.5 text-[10px] font-medium text-[var(--muted)]">
+                        Low-High
+                        <ArrowUp className="w-3 h-3" />
+                      </span>
+                    )}
+                  </button>
+                );
+              })()}
 
               <div className="my-1.5 border-t border-[var(--line)]" />
 

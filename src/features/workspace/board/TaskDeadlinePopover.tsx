@@ -220,12 +220,14 @@ export const TaskDeadlinePopover: React.FC<TaskDeadlinePopoverProps> = ({
           label="Target Deadline Date"
           value={selectedDate}
           onChange={setSelectedDate}
+          placement="beside"
         />
         <TimePicker
           label="Deadline Time"
           value={selectedTime}
           onChange={setSelectedTime}
           clearable={false}
+          placement="beside"
         />
       </div>
 

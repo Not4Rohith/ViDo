@@ -406,10 +406,10 @@ export const TaskBoardCard: React.FC<TaskBoardCardProps> = ({
                       e.stopPropagation();
                       onOpenRepeatModal(e, task.id);
                     }}
-                    className="inline-flex items-center space-x-1.5 text-[10px] text-purple-900 bg-purple-500/15 border border-purple-400/40 px-2.5 py-0.5 rounded-full font-semibold hover:bg-purple-500/25 transition-colors shrink-0 cursor-pointer shadow-2xs"
+                    className="inline-flex items-center space-x-1.5 text-[10px] text-[var(--accent)] bg-[var(--accent-soft)] border border-[var(--accent)]/30 px-2.5 py-0.5 rounded-full font-semibold hover:bg-[var(--accent)]/20 transition-colors shrink-0 cursor-pointer shadow-2xs"
                     title="Edit recurrence rule"
                   >
-                    <Repeat className="w-3 h-3 text-purple-800 shrink-0" strokeWidth={2.2} />
+                    <Repeat className="w-3 h-3 text-[var(--accent)] shrink-0" strokeWidth={2.2} />
                     <span>{formatRecurrenceLabel(task.recurrence.rule)}</span>
                   </button>
                 )}
@@ -486,7 +486,7 @@ export const TaskBoardCard: React.FC<TaskBoardCardProps> = ({
               {isMenuOpen && (
                 <div
                   onClick={(e) => e.stopPropagation()}
-                  className={`absolute right-0 w-60 glass-modal border border-[var(--line-glass)] rounded-2xl shadow-2xl py-2 z-50 text-xs select-none animate-in fade-in duration-100 ${
+                  className={`absolute right-0 w-60 bg-[var(--surface-solid)] border border-[var(--line-glass)] rounded-2xl shadow-2xl py-2 z-50 text-xs select-none animate-in fade-in duration-100 ${
                     menuOpensUpward ? 'bottom-full mb-1' : 'top-full mt-1'
                   }`}
                 >
@@ -672,8 +672,8 @@ export const TaskBoardCard: React.FC<TaskBoardCardProps> = ({
                   task.deadline
                     ? 'opacity-40 cursor-not-allowed bg-[var(--canvas)] text-[var(--muted)] border-[var(--line)]'
                     : task.recurrence?.enabled && task.recurrence?.rule
-                    ? 'bg-purple-500/15 text-purple-900 border-purple-400/40 hover:bg-purple-500/25 cursor-pointer'
-                    : 'bg-[var(--canvas)] text-purple-600 hover:text-purple-700 border-[var(--line)] cursor-pointer'
+                    ? 'bg-[var(--accent-soft)] text-[var(--accent)] border-[var(--accent)]/30 hover:bg-[var(--accent)]/20 cursor-pointer'
+                    : 'bg-[var(--canvas)] text-[var(--accent)] hover:bg-[var(--accent-soft)]/50 border-[var(--line)] cursor-pointer'
                 }`}
                 title={
                   task.deadline
@@ -683,7 +683,7 @@ export const TaskBoardCard: React.FC<TaskBoardCardProps> = ({
                     : 'Repeat'
                 }
               >
-                <Repeat className={`w-3.5 h-3.5 ${task.recurrence?.enabled && task.recurrence?.rule ? 'text-purple-800' : 'text-purple-500'}`} strokeWidth={2.2} />
+                <Repeat className="w-3.5 h-3.5 text-[var(--accent)]" strokeWidth={2.2} />
                 <span>
                   {task.recurrence?.enabled && task.recurrence?.rule
                     ? formatRecurrenceLabel(task.recurrence.rule)

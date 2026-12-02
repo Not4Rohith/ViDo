@@ -29,6 +29,7 @@
   --surface-glass: rgba(255, 255, 255, 0.50);
   --surface-glass-card: rgba(255, 255, 255, 0.58);
   --surface-glass-modal: rgba(255, 255, 255, 0.85);
+  --surface-solid: #ffffff;
   --line-glass: rgba(255, 255, 255, 0.70);
   --glass-highlight: rgba(255, 255, 255, 0.95);
   --glass-shadow: 0 10px 32px 0 rgba(0, 0, 0, 0.06), inset 0 1px 1px 0 rgba(255, 255, 255, 0.90), inset 0 0 0 1px rgba(255, 255, 255, 0.40);
@@ -64,6 +65,7 @@
   --surface-glass: rgba(28, 8, 16, 0.50);
   --surface-glass-card: rgba(36, 12, 22, 0.58);
   --surface-glass-modal: rgba(24, 7, 14, 0.85);
+  --surface-solid: #1e0a12;
   --line-glass: rgba(251, 113, 133, 0.30);
   --glass-highlight: rgba(253, 164, 175, 0.45);
   --glass-shadow: 0 10px 36px 0 rgba(0, 0, 0, 0.60), 0 0 25px rgba(244, 63, 94, 0.15), inset 0 1px 1px 0 rgba(253, 164, 175, 0.40), inset 0 0 0 1px rgba(251, 113, 133, 0.20);
@@ -99,6 +101,7 @@
   --surface-glass: rgba(10, 16, 32, 0.50);
   --surface-glass-card: rgba(15, 23, 42, 0.58);
   --surface-glass-modal: rgba(10, 16, 32, 0.85);
+  --surface-solid: #0d1426;
   --line-glass: rgba(148, 163, 184, 0.22);
   --glass-highlight: rgba(148, 163, 184, 0.35);
   --glass-shadow: 0 10px 36px 0 rgba(0, 0, 0, 0.65), 0 0 25px rgba(56, 189, 248, 0.12), inset 0 1px 1px 0 rgba(255, 255, 255, 0.30), inset 0 0 0 1px rgba(148, 163, 184, 0.20);

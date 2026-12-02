@@ -240,7 +240,7 @@ export const TaskRepeatModal: React.FC<TaskRepeatModalProps> = ({
       {/* Header */}
       <div className="flex items-center justify-between border-b border-[var(--line)] pb-2.5">
         <div className="flex items-center space-x-2">
-          <Repeat className="w-4 h-4 text-purple-600" />
+          <Repeat className="w-4 h-4 text-[var(--accent)]" />
           <h3 className="text-sm font-bold text-[var(--ink)] tracking-tight">Repeats every</h3>
         </div>
         <button
@@ -324,6 +324,7 @@ export const TaskRepeatModal: React.FC<TaskRepeatModalProps> = ({
           value={time}
           onChange={setTime}
           clearable
+          placement="beside"
         />
       </div>
 
@@ -367,6 +368,7 @@ export const TaskRepeatModal: React.FC<TaskRepeatModalProps> = ({
               disabled={ends !== 'on'}
               value={endDate}
               onChange={setEndDate}
+              placement="beside"
             />
           </div>
         </div>
@@ -401,8 +403,8 @@ export const TaskRepeatModal: React.FC<TaskRepeatModalProps> = ({
       </div>
 
       {/* Summary preview tag */}
-      <div className="bg-purple-500/15 border border-purple-400/40 rounded-xl px-3 py-1.5 text-[11px] text-purple-900 font-semibold flex items-center space-x-2">
-        <Repeat className="w-3.5 h-3.5 text-purple-800 shrink-0" strokeWidth={2.2} />
+      <div className="bg-[var(--accent-soft)] border border-[var(--accent)]/30 rounded-xl px-3 py-1.5 text-[11px] text-[var(--accent)] font-semibold flex items-center space-x-2">
+        <Repeat className="w-3.5 h-3.5 text-[var(--accent)] shrink-0" strokeWidth={2.2} />
         <span className="truncate">
           {previewText}
           {time ? ` at ${time}` : ''}

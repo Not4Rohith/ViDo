@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { SampleTask } from '../../../data/sampleTasks';
 import { TaskBoardColumn, ListSortOption } from './TaskBoardColumn';
 import { TaskDatePopover } from './TaskDatePopover';
@@ -42,6 +42,7 @@ export interface TasksBoardViewProps {
   onMoveTask?: (taskId: string, targetColId: string, targetTaskId?: string, position?: 'before' | 'after') => void;
   onDeleteCompletedTasks?: (columnId: string) => void;
   onCleanUpOldTasks?: (columnId: string) => void;
+  globalSort?: ListSortOption;
 }
 
 const DEFAULT_COLUMNS: CustomListDefinition[] = [
@@ -68,6 +69,7 @@ export const TasksBoardView: React.FC<TasksBoardViewProps> = ({
   onMoveTask,
   onDeleteCompletedTasks,
   onCleanUpOldTasks,
+  globalSort = 'my_order',
 }) => {
   const [expandedTaskId, setExpandedTaskId] = useState<string | null>(null);
 
@@ -87,6 +89,10 @@ export const TasksBoardView: React.FC<TasksBoardViewProps> = ({
   // Drag and drop state for task cards
   const [draggedTaskId, setDraggedTaskId] = useState<string | null>(null);
   const [columnSorts, setColumnSorts] = useState<Record<string, ListSortOption>>({});
+
+  useEffect(() => {
+    setColumnSorts({});
+  }, [globalSort]);
 
   const handleSortChange = (colId: string, sort: ListSortOption) => {
     setColumnSorts((prev) => ({ ...prev, [colId]: sort }));
@@ -371,7 +377,7 @@ export const TasksBoardView: React.FC<TasksBoardViewProps> = ({
               onDragStartTask={handleDragStartTask}
               onDragEndTask={handleDragEndTask}
               onMoveTask={handleMoveTaskInternal}
-              sortBy={columnSorts[col.id] || 'my_order'}
+              sortBy={columnSorts[col.id] ?? globalSort}
               priorityColors={priorityColors}
               onSortChange={handleSortChange}
               onDeleteCompletedTasks={onDeleteCompletedTasks}

@@ -14,7 +14,11 @@ import {
   Moon,
   Sparkles,
   PanelLeft,
+  ArrowUpDown,
+  ArrowUp,
+  ArrowDown,
 } from 'lucide-react';
+import { SORT_OPTIONS, type ListSortOption } from './board/TaskBoardColumn';
 import { Badge } from '../../components/ui';
 import { NotificationBell } from '../teams/NotificationBell';
 import { getTeamRepository } from '../teams/teamRepository';
@@ -53,6 +57,8 @@ export interface WorkspaceTopBarProps {
   onTogglePriorityFilter?: (priority: PriorityFilter) => void;
   onClearFilters?: () => void;
   customLists?: Array<{ id: string; title: string }>;
+  globalSort?: ListSortOption;
+  onGlobalSortChange?: (sort: ListSortOption) => void;
   isSidebarCollapsed?: boolean;
   onToggleSidebar?: () => void;
 }
@@ -78,6 +84,8 @@ export const WorkspaceTopBar: React.FC<WorkspaceTopBarProps> = ({
   onTogglePriorityFilter,
   onClearFilters,
   customLists,
+  globalSort = 'my_order',
+  onGlobalSortChange,
   isSidebarCollapsed = false,
   onToggleSidebar,
 }) => {
@@ -100,19 +108,24 @@ export const WorkspaceTopBar: React.FC<WorkspaceTopBarProps> = ({
 
   const [displayDate, setDisplayDate] = useState<string>(() => propCurrentDate ?? formatTopBarDate());
   const [isFilterOpen, setIsFilterOpen] = useState(false);
+  const [isSortOpen, setIsSortOpen] = useState(false);
   const filterRef = useRef<HTMLDivElement>(null);
+  const sortRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
       if (filterRef.current && !filterRef.current.contains(e.target as Node)) {
         setIsFilterOpen(false);
       }
+      if (sortRef.current && !sortRef.current.contains(e.target as Node)) {
+        setIsSortOpen(false);
+      }
     };
-    if (isFilterOpen) {
+    if (isFilterOpen || isSortOpen) {
       document.addEventListener('mousedown', handleClickOutside);
     }
     return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, [isFilterOpen]);
+  }, [isFilterOpen, isSortOpen]);
 
   useEffect(() => {
     if (propCurrentDate) {
@@ -445,6 +458,122 @@ export const WorkspaceTopBar: React.FC<WorkspaceTopBarProps> = ({
                 </div>
               )}
             </div>
+
+            {/* Global Sort Trigger Button & Popover */}
+            {onGlobalSortChange && (
+              <div className="relative" ref={sortRef}>
+                <button
+                  type="button"
+                  onClick={() => setIsSortOpen((prev) => !prev)}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-medium transition-all cursor-pointer ${
+                    globalSort !== 'my_order'
+                      ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)] font-semibold shadow-2xs'
+                      : 'border-[var(--line)] bg-[var(--surface)] text-[var(--muted)] hover:bg-[var(--canvas)] hover:text-[var(--ink)]'
+                  }`}
+                  aria-label="Sort all boards"
+                  aria-expanded={isSortOpen}
+                >
+                  <ArrowUpDown
+                    className={`w-3.5 h-3.5 ${
+                      globalSort !== 'my_order' ? 'text-[var(--accent)]' : 'text-[var(--faint)]'
+                    }`}
+                  />
+                  <span>
+                    {globalSort === 'my_order'
+                      ? 'Sort'
+                      : globalSort === 'priority_desc'
+                      ? 'Priority (High-Low)'
+                      : globalSort === 'priority_asc'
+                      ? 'Priority (Low-High)'
+                      : SORT_OPTIONS.find((o) => o.id === globalSort)?.label || 'Sort'}
+                  </span>
+                </button>
+
+                {isSortOpen && (
+                  <div
+                    className="absolute right-0 top-full mt-2 w-56 bg-[var(--surface-solid)] border border-[var(--line-glass)] rounded-2xl shadow-xl z-50 py-2 space-y-0.5 animate-in fade-in slide-in-from-top-1 duration-150 select-none text-left"
+                    role="menu"
+                    aria-label="Sort all boards"
+                  >
+                    <div className="px-3.5 pt-1 pb-1 text-[10px] font-bold uppercase tracking-wider text-[var(--faint)]">
+                      Sort all boards by
+                    </div>
+                    {SORT_OPTIONS.map((opt) => {
+                      const isSelected = globalSort === opt.id;
+                      return (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          onClick={() => {
+                            onGlobalSortChange(opt.id);
+                            setIsSortOpen(false);
+                          }}
+                          className="w-full flex items-center px-3.5 py-1.5 text-xs text-[var(--ink)] hover:bg-[var(--canvas)] transition-colors cursor-pointer text-left"
+                          role="menuitem"
+                        >
+                          <div className="w-4 h-4 flex items-center justify-center mr-2 shrink-0">
+                            {isSelected && (
+                              <Check className="w-3.5 h-3.5 text-[var(--accent)]" strokeWidth={2.5} />
+                            )}
+                          </div>
+                          <span>{opt.label}</span>
+                        </button>
+                      );
+                    })}
+
+                    {/* 3-state Priority Sort */}
+                    {(() => {
+                      const isDesc = globalSort === 'priority_desc';
+                      const isAsc = globalSort === 'priority_asc';
+                      const nextPrioritySort: ListSortOption = isDesc
+                        ? 'priority_asc'
+                        : isAsc
+                        ? 'my_order'
+                        : 'priority_desc';
+                      return (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            onGlobalSortChange(nextPrioritySort);
+                            setIsSortOpen(false);
+                          }}
+                          className="w-full flex items-center justify-between px-3.5 py-1.5 text-xs text-[var(--ink)] hover:bg-[var(--canvas)] transition-colors cursor-pointer text-left"
+                          role="menuitem"
+                          aria-label={
+                            isDesc
+                              ? 'Priority (High to Low)'
+                              : isAsc
+                              ? 'Priority (Low to High)'
+                              : 'Priority'
+                          }
+                        >
+                          <div className="flex items-center">
+                            <div className="w-4 h-4 flex items-center justify-center mr-2 shrink-0">
+                              {(isDesc || isAsc) && (
+                                <Check className="w-3.5 h-3.5 text-[var(--accent)]" strokeWidth={2.5} />
+                              )}
+                            </div>
+                            <span>Priority</span>
+                          </div>
+                          {isDesc && (
+                            <span className="inline-flex items-center gap-0.5 text-[10px] font-medium text-[var(--muted)]">
+                              High-Low
+                              <ArrowDown className="w-3 h-3" />
+                            </span>
+                          )}
+                          {isAsc && (
+                            <span className="inline-flex items-center gap-0.5 text-[10px] font-medium text-[var(--muted)]">
+                              Low-High
+                              <ArrowUp className="w-3 h-3" />
+                            </span>
+                          )}
+                        </button>
+                      );
+                    })()}
+                  </div>
+                )}
+              </div>
+            )}
 
             {/* Date Badge */}
             <div className="hidden lg:block">

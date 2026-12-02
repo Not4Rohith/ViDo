@@ -9,6 +9,7 @@ import { BENCHMARK_DATE_STR, BENCHMARK_DATE_TIME } from '../../../data/sampleTas
 import { formatTopBarDate } from '../../../utils/dateUtils';
 import { TaskRow } from '../TaskRow';
 import { TasksBoardView, CustomListDefinition } from '../board';
+import type { ListSortOption } from '../board/TaskBoardColumn';
 import { PriorityColors } from '../../../utils/priorityColor';
 import { Button } from '../../../components/ui';
 import { toDateStr } from '../../../data/taskDeadline';
@@ -70,6 +71,7 @@ export interface HomeViewProps {
   onMoveTask?: (taskId: string, targetColId: string, targetTaskId?: string, position?: 'before' | 'after') => void;
   onDeleteCompletedTasks?: (columnId: string) => void;
   onCleanUpOldTasks?: (columnId: string) => void;
+  globalSort?: ListSortOption;
 }
 
 export type StatusFilter = 'all' | 'today' | 'needsAttention' | 'upcoming' | 'completed';
@@ -108,6 +110,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
   onMoveTask,
   onDeleteCompletedTasks,
   onCleanUpOldTasks,
+  globalSort = 'my_order',
 }) => {
   const navigate = useNavigate();
   const location = useLocation();
@@ -542,6 +545,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
             onMoveTask={onMoveTask}
             onDeleteCompletedTasks={onDeleteCompletedTasks}
             onCleanUpOldTasks={onCleanUpOldTasks}
+            globalSort={globalSort}
           />
         </div>
       )}
