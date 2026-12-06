@@ -460,15 +460,15 @@ export const TaskCreateSlider: React.FC<TaskCreateSliderProps> = ({
                     <X className="w-3.5 h-3.5" />
                   </button>
                 </div>
-                <div className="grid grid-cols-4 gap-1.5">
-                  {(['none', 'low', 'medium', 'high'] as const).map((p) => {
-                    const isSelected = p === 'none' ? !priority : priority === p;
+                <div className="grid grid-cols-3 gap-1.5">
+                  {(['low', 'medium', 'high'] as const).map((p) => {
+                    const isSelected = priority === p;
                     return (
                       <button
                         key={p}
                         type="button"
                         onClick={() => {
-                          setPriority(p === 'none' ? undefined : p);
+                          setPriority(isSelected ? undefined : p);
                           setShowPriorityMenu(false);
                         }}
                         className={`py-1.5 px-2 rounded-lg text-xs font-semibold capitalize transition-all border text-center cursor-pointer ${
