@@ -57,6 +57,7 @@ import {
   TaskStoreApiError,
   type PendingTaskDeletion,
 } from '../../lib/taskStore';
+import { fetchBoardLayout, saveBoardLayout } from '../../lib/categoryStore';
 
 /**
  * The demo preview is anchored to a fixed day (see AGENTS.md), so its pickers
@@ -645,22 +646,47 @@ export const WorkspaceLayout: React.FC<WorkspaceLayoutProps> = ({
     } catch {}
   }, [customLists, authUser?.uid]);
 
+  useEffect(() => {
+    if (isPreview || !authUser?.uid) return;
+    let isCurrent = true;
+    fetchBoardLayout(authUser.uid)
+      .then((serverLists) => {
+        if (isCurrent && serverLists && serverLists.length > 0) {
+          setCustomLists(serverLists);
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      isCurrent = false;
+    };
+  }, [authUser?.uid, isPreview]);
+
+  const persistBoardLayout = (nextLists: { id: string; title: string }[]) => {
+    if (!isPreview && authUser?.uid) {
+      void saveBoardLayout(authUser.uid, nextLists).catch(() => undefined);
+    }
+  };
+
   const handleCreateList = (title: string) => {
     const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '') || `list-${Date.now()}`;
     const id = customLists.some((l) => l.id === slug) ? `${slug}-${Date.now()}` : slug;
-    setCustomLists((prev) => [...prev, { id, title }]);
+    const nextLists = [...customLists, { id, title }];
+    setCustomLists(nextLists);
+    persistBoardLayout(nextLists);
     void categoriesState.addCategory({ name: title });
     showToast(`List "${title}" created.`);
   };
 
   const handleRenameList = (listId: string, newTitle: string) => {
-    setCustomLists((prev) =>
-      prev.map((l) => (l.id === listId ? { ...l, title: newTitle } : l))
-    );
+    const nextLists = customLists.map((l) => (l.id === listId ? { ...l, title: newTitle } : l));
+    setCustomLists(nextLists);
+    persistBoardLayout(nextLists);
   };
 
   const handleDeleteList = (listId: string) => {
-    setCustomLists((prev) => prev.filter((l) => l.id !== listId));
+    const nextLists = customLists.filter((l) => l.id !== listId);
+    setCustomLists(nextLists);
+    persistBoardLayout(nextLists);
     void categoriesState.deleteCategory(listId);
     const fallbackListId = customLists.find((l) => l.id !== listId)?.id || 'personal';
     const affectedIds = tasks.filter((t) => t.category === listId).map((t) => t.id);
@@ -677,19 +703,28 @@ export const WorkspaceLayout: React.FC<WorkspaceLayoutProps> = ({
 
   const handleAddCategory = async (params: { name: string; color?: string }) => {
     const created = await categoriesState.addCategory(params);
-    setCustomLists((prev) =>
-      prev.some((l) => l.id === created.id) ? prev : [...prev, { id: created.id, title: created.name }]
-    );
+    setCustomLists((prev) => {
+      const next = prev.some((l) => l.id === created.id)
+        ? prev
+        : [...prev, { id: created.id, title: created.name }];
+      persistBoardLayout(next);
+      return next;
+    });
     return created;
   };
 
   const handleDeleteCategory = async (categoryId: string) => {
     await categoriesState.deleteCategory(categoryId);
-    setCustomLists((prev) => prev.filter((l) => l.id !== categoryId));
+    setCustomLists((prev) => {
+      const next = prev.filter((l) => l.id !== categoryId);
+      persistBoardLayout(next);
+      return next;
+    });
   };
 
   const handleReorderLists = (newOrder: { id: string; title: string }[]) => {
     setCustomLists(newOrder);
+    persistBoardLayout(newOrder);
   };
 
   const handleQuickAddTask = (
@@ -730,45 +765,59 @@ export const WorkspaceLayout: React.FC<WorkspaceLayoutProps> = ({
     targetTaskId?: string,
     position?: 'before' | 'after'
   ) => {
-    const movedTask = tasks.find((t) => t.id === taskId);
-    if (movedTask && movedTask.category !== targetCategory && !isPreview && authUser?.uid) {
-      void updateUserTask(taskId, { category: targetCategory as any }, authUser.uid).catch(() => undefined);
-    }
-    setTasks((prev) => {
-      const taskIndex = prev.findIndex((t) => t.id === taskId);
-      if (taskIndex === -1) return prev;
+    const taskIndex = tasks.findIndex((t) => t.id === taskId);
+    if (taskIndex === -1) return;
 
-      const taskToMove = prev[taskIndex];
-      const updatedTask: SampleTask = {
-        ...taskToMove,
-        category: targetCategory as any,
-      };
+    const taskToMove = tasks[taskIndex];
+    const updatedTask: SampleTask = {
+      ...taskToMove,
+      category: targetCategory as any,
+    };
+    const withoutTask = tasks.filter((t) => t.id !== taskId);
 
-      const withoutTask = prev.filter((t) => t.id !== taskId);
-
-      if (targetTaskId && targetTaskId !== taskId) {
-        const targetIndex = withoutTask.findIndex((t) => t.id === targetTaskId);
-        if (targetIndex !== -1) {
-          const insertIndex = position === 'after' ? targetIndex + 1 : targetIndex;
-          const next = [...withoutTask];
-          next.splice(insertIndex, 0, updatedTask);
-          return next;
-        }
+    let reordered: SampleTask[];
+    if (targetTaskId && targetTaskId !== taskId) {
+      const targetIndex = withoutTask.findIndex((t) => t.id === targetTaskId);
+      if (targetIndex !== -1) {
+        const insertIndex = position === 'after' ? targetIndex + 1 : targetIndex;
+        reordered = [...withoutTask];
+        reordered.splice(insertIndex, 0, updatedTask);
+      } else {
+        reordered = [...withoutTask, updatedTask];
       }
-
+    } else {
       const lastIndexInTarget = withoutTask.reduce(
         (last, t, idx) => (t.category === targetCategory ? idx : last),
         -1
       );
-
       if (lastIndexInTarget !== -1) {
-        const next = [...withoutTask];
-        next.splice(lastIndexInTarget + 1, 0, updatedTask);
-        return next;
+        reordered = [...withoutTask];
+        reordered.splice(lastIndexInTarget + 1, 0, updatedTask);
+      } else {
+        reordered = [...withoutTask, updatedTask];
       }
+    }
 
-      return [...withoutTask, updatedTask];
-    });
+    const withOrder = reordered.map((t, idx) => ({ ...t, orderIndex: idx }));
+    setTasks(withOrder);
+
+    if (!isPreview && authUser?.uid) {
+      const previousById = new Map(tasks.map((t) => [t.id, t]));
+      withOrder.forEach((t, idx) => {
+        const prev = previousById.get(t.id);
+        const categoryChanged = prev && prev.category !== t.category;
+        const orderChanged = prev && prev.orderIndex !== idx;
+        if (categoryChanged || orderChanged) {
+          void updateUserTask(
+            t.id,
+            categoryChanged
+              ? { category: t.category, orderIndex: idx }
+              : { orderIndex: idx },
+            authUser.uid
+          ).catch(() => undefined);
+        }
+      });
+    }
   };
 
   const handleDeleteCompletedTasks = (columnId: string) => {

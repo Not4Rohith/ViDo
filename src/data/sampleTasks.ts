@@ -36,6 +36,7 @@ export interface SampleTask {
   completedAt?: string;
   isArchived?: boolean;
   checkpoints?: TaskCheckpoint[];
+  orderIndex?: number;
   starred?: boolean;
   subtasks?: TaskSubtask[];
   recurrence?: TaskRecurrenceRule;

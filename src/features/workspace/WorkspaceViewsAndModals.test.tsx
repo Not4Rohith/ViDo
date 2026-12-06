@@ -53,6 +53,8 @@ vi.mock('../../lib/categoryStore', () => ({
   createUserCategory: vi.fn(),
   deleteUserCategory: vi.fn(),
   subscribeUserCategories: vi.fn(() => () => {}),
+  fetchBoardLayout: vi.fn().mockResolvedValue(null),
+  saveBoardLayout: vi.fn().mockResolvedValue(undefined),
 }));
 
 const mockUseAuth = vi.mocked(useAuth);
