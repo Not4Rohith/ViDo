@@ -402,7 +402,7 @@ export const TaskBoardColumn: React.FC<TaskBoardColumnProps> = ({
           {isMenuOpen && (
             <div
               onClick={(e) => e.stopPropagation()}
-              className="absolute right-0 top-full mt-1 w-56 bg-[var(--surface-solid)] border border-[var(--line-glass)] rounded-2xl shadow-xl z-40 py-2 space-y-0.5 animate-in fade-in duration-100 select-none text-left"
+              className="absolute right-0 top-full mt-1 w-56 bg-[var(--surface)] border border-[var(--line)] rounded-2xl shadow-xl z-40 py-2 space-y-0.5 animate-in fade-in duration-100 select-none text-left"
               role="menu"
               aria-label="List options"
             >
