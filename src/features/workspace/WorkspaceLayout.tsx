@@ -640,6 +640,19 @@ export const WorkspaceLayout: React.FC<WorkspaceLayoutProps> = ({
     };
   }, [authUser?.uid, isPreview]);
 
+  // Ensure any custom categories stored in SQLite are reflected as boards in customLists
+  useEffect(() => {
+    const customCats = categoriesState.categories.filter((c) => c.isCustom);
+    if (customCats.length === 0) return;
+    setCustomLists((prev) => {
+      const missing = customCats
+        .filter((c) => !prev.some((l) => l.id === c.id))
+        .map((c) => ({ id: c.id, title: c.name }));
+      if (missing.length === 0) return prev;
+      return [...prev, ...missing];
+    });
+  }, [categoriesState.categories]);
+
   const persistBoardLayout = (nextLists: { id: string; title: string }[]) => {
     if (!isPreview && authUser?.uid) {
       void saveBoardLayout(authUser.uid, nextLists).catch(() => undefined);
@@ -647,12 +660,7 @@ export const WorkspaceLayout: React.FC<WorkspaceLayoutProps> = ({
   };
 
   const handleCreateList = (title: string) => {
-    const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '') || `list-${Date.now()}`;
-    const id = customLists.some((l) => l.id === slug) ? `${slug}-${Date.now()}` : slug;
-    const nextLists = [...customLists, { id, title }];
-    setCustomLists(nextLists);
-    persistBoardLayout(nextLists);
-    void categoriesState.addCategory({ name: title });
+    void handleAddCategory({ name: title });
     showToast(`List "${title}" created.`);
   };
 

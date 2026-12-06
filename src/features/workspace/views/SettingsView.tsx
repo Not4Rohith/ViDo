@@ -633,7 +633,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               })),
             ];
             categories.forEach((c) => {
-              if (!mergedItems.some((m) => m.id === c.id)) {
+              if (c.isCustom && !mergedItems.some((m) => m.id === c.id)) {
                 mergedItems.push({ id: c.id, title: c.name, color: c.color, isCustom: c.isCustom });
               }
             });
@@ -655,11 +655,10 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                     e.preventDefault();
                     const trimmed = (newCatName || newListTitle).trim();
                     if (!trimmed) return;
-                    if (onCreateList) {
-                      onCreateList(trimmed);
-                    }
                     if (onAddCategory) {
                       await onAddCategory({ name: trimmed, color: selectedColor });
+                    } else if (onCreateList) {
+                      onCreateList(trimmed);
                     }
                     setNewCatName('');
                     setNewListTitle('');
@@ -803,15 +802,21 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                             {(onDeleteList || (item.isCustom && onDeleteCategory)) && (
                               <button
                                 type="button"
+                                disabled={mergedItems.length <= 1}
                                 aria-label={`Delete ${item.title} list`}
-                                title="Delete List"
+                                title={
+                                  mergedItems.length <= 1
+                                    ? 'At least one list is required'
+                                    : 'Delete List'
+                                }
                                 onClick={() => {
+                                  if (mergedItems.length <= 1) return;
                                   if (onDeleteList) handleDeleteCustomList(item.id);
                                   if (onDeleteCategory && item.isCustom) {
                                     void handleDeleteCustomCategory(item.id, item.title);
                                   }
                                 }}
-                                className="p-1.5 text-[var(--muted)] hover:text-red-600 rounded-lg hover:bg-red-50 transition-colors cursor-pointer"
+                                className="p-1.5 text-[var(--muted)] hover:text-red-600 rounded-lg hover:bg-red-50 transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                               >
                                 <Trash2 className="w-4 h-4" />
                               </button>

@@ -202,11 +202,13 @@ export const TaskCreateSlider: React.FC<TaskCreateSliderProps> = ({
       {/* Docked Bottom Sheet Slider */}
       <div
         ref={sliderContainerRef}
-        role="dialog"
-        aria-label="Add a task"
         className="fixed inset-x-0 bottom-0 z-50 flex justify-center p-0 sm:pb-3 pointer-events-none"
       >
-        <div className="pointer-events-auto w-full max-w-xl bg-[var(--surface)] text-[var(--ink)] border-t sm:border border-[var(--line)] rounded-t-2xl sm:rounded-2xl shadow-2xl p-4 sm:p-5 flex flex-col space-y-3.5 animate-in slide-in-from-bottom duration-200">
+        <div
+          role="dialog"
+          aria-label="Add a task"
+          className="pointer-events-auto w-full max-w-xl bg-[var(--surface)] text-[var(--ink)] border-t sm:border border-[var(--line)] rounded-t-2xl sm:rounded-2xl shadow-2xl p-4 sm:p-5 flex flex-col space-y-3.5 animate-in slide-in-from-bottom duration-200"
+        >
           {/* Header Row: Category Selector */}
           <div className="flex items-center justify-between relative">
             <div className="relative">
